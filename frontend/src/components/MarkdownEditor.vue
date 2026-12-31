@@ -8,6 +8,8 @@
       :max-height="650"
       @input="onInput"
       @paste.native="onPaste"
+      @dragover.native="onDragOver"
+      @drop.native="onDrop"
     ></textarea-autosize>
     <p>
       (You can use
@@ -46,25 +48,43 @@ export default {
         if (!pastedFile) {
           return;
         }
-        let selectedText = this.getSelectedText();
-        if (!selectedText) {
-          selectedText = 'image';
-        }
-        this.insertTextAtCursorPosition(
-          `[${selectedText}](uploading...)`,
-          true
-        );
-        uploadMedia(pastedFile)
-          .then((url) => {
-            this.insertTextAtCursorPosition(`[${selectedText}](${url})`, false);
-          })
-          .catch((err) => {
-            this.insertTextAtCursorPosition(
-              `[${selectedText}](upload failed: ${err})`,
-              false
-            );
-          });
+        this.uploadFile(pastedFile);
       }
+    },
+    onDragOver(evt) {
+      if (
+        evt.dataTransfer &&
+        Array.from(evt.dataTransfer.types).includes('Files')
+      ) {
+        evt.preventDefault();
+      }
+    },
+    onDrop(evt) {
+      if (!evt.dataTransfer || evt.dataTransfer.files.length === 0) {
+        return;
+      }
+      evt.preventDefault();
+      for (const file of evt.dataTransfer.files) {
+        if (file.type.indexOf('image') < 0) continue;
+        this.uploadFile(file);
+      }
+    },
+    uploadFile(file) {
+      let selectedText = this.getSelectedText();
+      if (!selectedText) {
+        selectedText = 'image';
+      }
+      this.insertTextAtCursorPosition(`[${selectedText}](uploading...)`, true);
+      uploadMedia(file)
+        .then((url) => {
+          this.insertTextAtCursorPosition(`[${selectedText}](${url})`, false);
+        })
+        .catch((err) => {
+          this.insertTextAtCursorPosition(
+            `[${selectedText}](upload failed: ${err})`,
+            false
+          );
+        });
     },
     getSelectedText: function () {
       const textarea = this.$refs.editor.$el;
